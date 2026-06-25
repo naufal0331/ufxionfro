@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Solo Leveling: Shadow Monarch Universe - Permanent Commanders</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body, html {
+            background-color: #020204;
+            color: #e1e1e6;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            position: fixed;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background: #020205;
+            transition: background 0.8s ease;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        /* HUD OVERLAY */
+        .hud {
+            position: absolute;
+            top: 12px;
+            left: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .level-badge {
+            background: linear-gradient(135deg, #444, #111);
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            border: 1px solid #555;
+            width: fit-content;
+        }
+
+        .monarch-active {
+            background: linear-gradient(135deg, #1f1fff, #9433ff) !important;
+            box-shadow: 0 0 15px rgba(148, 51, 255, 0.5);
+            border: 1px solid #b84dff !important;
+        }
+
+        .bar-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 9px;
+            font-weight: bold;
+            background: rgba(6, 6, 10, 0.75);
+            padding: 3px 6px;
+            border-radius: 4px;
+        }
+
+        .bar-label { width: 25px; color: #a5a5b4; }
+        .bar-bg { width: 140px; height: 8px; background: #11111a; border-radius: 2px; overflow: hidden; border: 1px solid #222235; }
+        .bar-fill { height: 100%; width: 100%; }
+        #hpFill { background: linear-gradient(to right, #ff2a2a, #ff6b6b); }
+        #mpFill { background: linear-gradient(to right, #00bfff, #0055ff); }
+        #expFill { background: linear-gradient(to right, #aa00ff, #ff00ff); }
+
+        .shadow-count {
+            font-size: 10px; color: #00ffff; font-weight: bold;
+            background: rgba(20, 20, 25, 0.8); padding: 5px 8px; border-radius: 4px;
+            width: fit-content; border: 1px solid #00f0ff;
+        }
+
+        #systemQuestBox {
+            position: absolute;
+            top: 12px;
+            right: 15px;
+            width: 230px;
+            background: rgba(20, 0, 0, 0.85);
+            border: 1px solid #ff3333;
+            border-radius: 6px;
+            padding: 8px;
+            z-index: 10;
+        }
+        
+        .system-title { font-size: 10px; color: #ff3333; font-weight: bold; border-bottom: 1px solid rgba(255, 50, 50, 0.3); padding-bottom: 2px; margin-bottom: 4px; }
+        .quest-desc { font-size: 10px; color: #fff; margin-bottom: 2px; }
+        .quest-target { font-size: 10px; color: #ffaa00; font-weight: bold; }
+
+        #bossHpContainer {
+            position: absolute;
+            top: 12%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60%;
+            background: rgba(0,0,0,0.8);
+            border: 2px solid #ff0055;
+            padding: 4px;
+            border-radius: 5px;
+            display: none;
+            z-index: 20;
+            text-align: center;
+        }
+        #bossHpBar { width: 100%; height: 12px; background: #ff0055; transition: width 0.1s; }
+        #bossName { font-size: 11px; font-weight: bold; color: #fff; margin-top: 2px; text-transform: uppercase; }
+
+        #dungeonBreakAlert {
+            position: absolute;
+            top: 25%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 0, 0, 0.25);
+            border: 2px dashed #ff0000;
+            color: #ff3333;
+            font-weight: bold;
+            font-size: 18px;
+            padding: 10px 30px;
+            border-radius: 4px;
+            text-shadow: 0 0 10px #ff0000;
+            display: none;
+            z-index: 25;
+            animation: blink 0.8s infinite alternate;
+        }
+
+        @keyframes blink { 0% { opacity: 0.3; } 100% { opacity: 1; } }
+
+        #itemNotification {
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(5, 5, 10, 0.95);
+            border: 2px solid #00f0ff;
+            color: #ffffff;
+            padding: 8px 20px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: bold;
+            display: none;
+            z-index: 20;
+            text-align: center;
+        }
+
+        #pcTips {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 11px;
+            color: #aaa;
+            pointer-events: none;
+            z-index: 5;
+            text-align: center;
+            border: 1px solid #333;
+            width: max-content;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="gameContainer">
+        <div id="systemQuestBox">
+            <div class="system-title" id="sysTitle">⚠️ [PERINGATAN SISTEM]</div>
+            <div class="quest-desc" id="questTitle">Bertahan Hidup untuk Membuka Kunci Sistem!</div>
+            <div class="quest-target" id="questProgressBox">Waktu: <span id="questProgress">0</span> / <span id="questTarget">30</span>s</div>
+        </div>
+
+        <div class="hud">
+            <div class="level-badge" id="badgeMonarch">RANK E: WEAKEST HUNTER</div>
+            <div class="bar-container"><span class="bar-label">HP</span><div class="bar-bg"><div id="hpFill" class="bar-fill"></div></div></div>
+            <div class="bar-container"><span class="bar-label">MP</span><div class="bar-bg"><div id="mpFill" class="bar-fill"></div></div></div>
+            <div class="bar-container"><span class="bar-label">EXP</span><div class="bar-bg"><div id="expFill" class="bar-fill"></div></div></div>
+            <div class="shadow-count" id="shadowCounter">PASUKAN: 0/5 SLOTS | MOUNT: LOCKED</div>
+        </div>
+
+        <div id="bossHpContainer">
+            <div id="bossHpBar"></div>
+            <div id="bossName">Dungeon Boss</div>
+        </div>
+
+        <div id="dungeonBreakAlert">⚠️ WARNING: DUNGEON BREAK ⚠️</div>
+        <div id="itemNotification">Sistem Memilih Anda Sebagai Player.</div>
+
+        <canvas id="gameCanvas"></canvas>
+        <div id="pcTips">💻 Gerak [A/D] | Lompat [Space] | Serang [J] | Arise [E] | Naik Kaisel [X] | Skills: [U] Mutilate | [I] Touch | [O] Stealth</div>
+    </div>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const container = document.getElementById('gameContainer');
+
+    function resizeCanvas() { canvas.width = container.clientWidth; canvas.height = container.clientHeight; }
+    window.addEventListener('resize', resizeCanvas); window.addEventListener('load', resizeCanvas); setTimeout(resizeCanvas, 300);
+
+    const keys = {};
+    window.addEventListener('keydown', (e) => {
+        keys[e.code] = true;
+        if(["Space","KeyJ","KeyE","KeyU","KeyI","KeyO","KeyX","KeyW","KeyS"].includes(e.code)) e.preventDefault();
+        if (e.code === 'KeyJ') performAttack();
+        if (e.code === 'KeyE') ariseMechanic();
+        if (e.code === 'KeyX') mountKaiselMechanic();
+        if (e.code === 'KeyU') useSkillMutilate();
+        if (e.code === 'KeyI') useSkillDominator();
+        if (e.code === 'KeyO') useSkillStealth();
+    });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+    let player, monsters, shadowArmy, backgroundGates, Projectiles;
+    let globalTime = 0, isMonarchAwakened = false, openingTimer = 0;
+    let isDungeonBreakActive = false;
+    let kaiselUnlocked = false, isRidingKaisel = false;
+    let baseLevelAwake = 10;
+
+    const LEVEL_COMMANDERS = {
+        11: { name: "IGRIS THE BLOODRED", color: "#ff003c", h: 72, dmg: 45, isMainCommander: true },
+        13: { name: "IRON SHADOW TANK", color: "#3a86ff", h: 78, dmg: 55, isMainCommander: true },
+        16: { name: "BERU SHADOW ANT KING", color: "#e0a6ff", h: 68, dmg: 75, isMainCommander: true },
+        19: { name: "BELLION GRAND COMMANDER", color: "#9d4edd", h: 84, dmg: 100, isMainCommander: true }
+    };
+
+    function showNotification(text) {
+        let el = document.getElementById('itemNotification');
+        el.innerText = text; el.style.display = 'block';
+        setTimeout(() => { el.style.display = 'none'; }, 2500);
+    }
+
+    function getMaxShadowSlots() {
+        if (!isMonarchAwakened) return 0;
+        let levelDiff = Math.max(0, player.level - baseLevelAwake);
+        return 5 + (levelDiff * 3);
+    }
+
+    function initGame() {
+        isMonarchAwakened = false; openingTimer = 0; isDungeonBreakActive = false;
+        shadowArmy = []; kaiselUnlocked = false; isRidingKaisel = false;
+        
+        player = {
+            x: 200, y: 150, width: 22, height: 58, vx: 0, vy: 0,
+            speed: 4.0, gravity: 0.5, jumpForce: -12.0, isGrounded: false, direction: 1,
+            level: 1, exp: 0, hp: 60, maxHp: 60, mp: 30, maxMp: 30,
+            damage: 12, attackRange: 65, attackTimer: 0, animFrame: 0,
+            isAttacking: false, isStealth: false, stealthTimer: 0,
+            
+            update() {
+                this.animFrame += (this.vx !== 0) ? 0.25 : 0.04;
+                const groundY = canvas.height - this.height - 50;
+
+                let moveLeft = keys['ArrowLeft'] || keys['KeyA'];
+                let moveRight = keys['ArrowRight'] || keys['KeyD'];
+                let moveUp = keys['KeyW'];
+                let moveDown = keys['KeyS'];
+                let doJump = keys['Space'];
+
+                let currentSpeed = this.isStealth ? this.speed * 1.5 : this.speed;
+                let moveX = 0; let moveY = 0;
+                
+                if (isRidingKaisel) {
+                    if (moveRight) { moveX = currentSpeed * 1.3; this.direction = 1; }
+                    if (moveLeft) { moveX = -currentSpeed * 1.3; this.direction = -1; }
+                    if (moveUp) moveY = -currentSpeed * 1.3;
+                    if (moveDown) moveY = currentSpeed * 1.3;
+                    
+                    this.x += moveX; this.y += moveY; this.vy = 0; this.isGrounded = false;
+
+                    if (this.x < 50) this.x = 50;
+                    if (this.x > canvas.width - 100) this.x = canvas.width - 100;
+                    if (this.y < 30) this.y = 30;
+                    if (this.y > canvas.height - 110) this.y = canvas.height - 110;
+                } else {
+                    if (moveRight) { moveX = currentSpeed; this.direction = 1; this.vx = currentSpeed; }
+                    else if (moveLeft) { moveX = -currentSpeed; this.direction = -1; this.vx = -currentSpeed; }
+                    else { this.vx = 0; }
+
+                    if (this.isAttacking && this.attackTimer < 4) moveX += this.direction * 7;
+
+                    if (moveX !== 0) {
+                        monsters.forEach(m => m.x -= moveX);
+                        shadowArmy.forEach(s => s.x -= moveX);
+                        backgroundGates.forEach(g => g.x -= moveX * 0.4);
+                        Projectiles.forEach(p => p.x -= moveX);
+                    }
+
+                    if (doJump && this.isGrounded) { this.vy = this.jumpForce; this.isGrounded = false; }
+                    this.vy += this.gravity; this.y += this.vy;
+                    if (this.y >= groundY) { this.y = groundY; this.vy = 0; this.isGrounded = true; }
+                }
+                
+                if (this.isAttacking) { 
+                    this.attackTimer++; 
+                    if (this.attackTimer > 10) { this.isAttacking = false; this.attackTimer = 0; } 
+                }
+                if (this.isStealth) {
+                    this.stealthTimer--;
+                    if(this.stealthTimer <= 0) this.isStealth = false;
+                }
+
+                if (globalTime % 30 === 0 && this.mp < this.maxMp) this.mp = Math.min(this.maxMp, this.mp + 10);
+
+                let neededExp = this.level * 100;
+                if (this.exp >= neededExp) {
+                    this.exp -= neededExp; this.level++;
+                    this.maxHp += 70; this.hp = this.maxHp; this.maxMp += 35; this.mp = this.maxMp;
+                    this.damage += 18;
+                    showNotification(`🎉 LEVEL UP! Level ${this.level} (Maks Slot Bayangan +3!)`);
+                    
+                    if (LEVEL_COMMANDERS[player.level] || player.level === 15) triggerDungeonBreak();
+                }
+                updateHUDText();
+            },
+
+            draw() {
+                ctx.save();
+                if (isRidingKaisel) {
+                    ctx.translate(this.x + this.width/2, this.y + this.height/2);
+                    if (this.direction === -1) ctx.scale(-1, 1);
+                    ctx.shadowBlur = 20; ctx.shadowColor = "#9d4edd";
+                    ctx.strokeStyle = "#4a1c6d"; ctx.lineWidth = 5; ctx.fillStyle = "#1a0826";
+                    
+                    ctx.beginPath(); ctx.ellipse(0, 15, 45, 18, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+                    let tailWiggle = Math.sin(globalTime * 0.15) * 12;
+                    ctx.beginPath(); ctx.moveTo(-45, 15); ctx.quadraticCurveTo(-70, 15 + tailWiggle, -90, 5 + tailWiggle); ctx.stroke();
+                    let wingFlap = Math.sin(globalTime * 0.25) * 35;
+                    ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-10, -40 + wingFlap); ctx.lineTo(-40, -10); ctx.stroke();
+                    ctx.beginPath(); ctx.arc(45, 0, 12, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+                    ctx.fillStyle = "#00ffff"; ctx.fillRect(48, -4, 5, 4);
+
+                    ctx.fillStyle = "#0d051c"; ctx.strokeStyle = "#00ffff"; ctx.lineWidth = 3;
+                    ctx.beginPath(); ctx.arc(0, -15, 6, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(0, 5); ctx.lineTo(10, 10); ctx.stroke();
+                } else {
+                    ctx.translate(this.x + this.width/2, this.y + 18); 
+                    if (this.direction === -1) ctx.scale(-1, 1);
+                    if (this.isStealth) ctx.globalAlpha = 0.25;
+
+                    if (isMonarchAwakened) { 
+                        ctx.shadowBlur = 20; ctx.shadowColor = '#7a1fff'; ctx.fillStyle = "rgba(15, 5, 30, 0.5)";
+                        ctx.beginPath(); ctx.moveTo(-5, 0); ctx.bezierCurveTo(-22, 5 + Math.sin(globalTime*0.2)*5, -15, 35, -4, 45); ctx.fill();
+                    }
+                    if(this.isAttacking) ctx.rotate(0.18);
+
+                    ctx.strokeStyle = isMonarchAwakened ? "#0b051e" : "#555"; 
+                    ctx.lineWidth = isMonarchAwakened ? 5.5 : 4; ctx.lineCap = 'round';
+                    ctx.fillStyle = isMonarchAwakened ? "#130a29" : "#222"; 
+                    
+                    ctx.beginPath(); ctx.arc(0, -15, isMonarchAwakened ? 8.5 : 6.5, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+                    if(isMonarchAwakened) { ctx.fillStyle = "#00f0ff"; ctx.fillRect(2, -18, 4, 2.5); }
+                    ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(0, 18); ctx.stroke();
+                    let cycle = Math.sin(this.animFrame);
+                    ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(-5*cycle, 32); ctx.lineTo(-7*cycle, 45); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(5*cycle, 32); ctx.lineTo(7*cycle, 45); stroke();
+                    let hX = 10, hY = 3; if (this.isAttacking) { hX = 24; hY = -2; }
+                    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(hX, hY); ctx.stroke();
+                    ctx.fillStyle = isMonarchAwakened ? "#00ffff" : "#777"; ctx.fillRect(hX, hY - 5, 4, 15);
+                }
+                ctx.restore();
+            }
+        };
+
+        backgroundGates = [
+            { x: 180, y: 130, size: 95, color: "#120036" },
+            { x: 700, y: 90, size: 130, color: "#001133" }
+        ];
+        monsters = []; Projectiles = [];
+    }
+
+    function updateHUDText() {
+        document.getElementById('hpFill').style.width = `${(player.hp / player.maxHp) * 100}%`;
+        document.getElementById('mpFill').style.width = `${(player.mp / player.maxMp) * 100}%`;
+        let neededExp = player.level * 100;
+        document.getElementById('expFill').style.width = `${(player.exp / neededExp) * 100}%`;
+
+        let mntText = kaiselUnlocked ? (isRidingKaisel ? "FLYING" : "UNLOCKED [X]") : "LOCKED";
+        let maxSlots = getMaxShadowSlots();
+        document.getElementById('shadowCounter').innerText = `PASUKAN: ${shadowArmy.length}/${maxSlots} SLOTS | MOUNT KAISEL: ${mntText}`;
+    }
+
+    // SKILLS
+    function useSkillMutilate() {
+        if(!isMonarchAwakened || isRidingKaisel) return;
+        if(player.mp < 45) return; player.mp -= 45; player.isAttacking = true;
+        showNotification("⚡ SKILL: MUTILATE!");
+        for(let i=0; i<5; i++) {
+            setTimeout(() => {
+                monsters.forEach(m => {
+                    if (Math.abs(player.x - m.x) < player.attackRange + 50) {
+                        m.hp -= Math.floor(player.damage * 0.7);
+                        if (m.hp <= 0 && !m.isDead) { m.isDead = true; player.exp += m.expReward; }
+                    }
+                });
+            }, i * 100);
+        }
+    }
+
+    function useSkillDominator() {
+        if(!isMonarchAwakened || isRidingKaisel) return;
+        if(player.mp < 50) return; player.mp -= 50;
+        showNotification("🌌 SKILL: DOMINATOR'S TOUCH!");
+        monsters.forEach(m => {
+            if (Math.abs(player.x - m.x) < 320) {
+                m.x = player.x + (player.direction * 45); m.hp -= player.damage;
+                if (m.hp <= 0 && !m.isDead) { m.isDead = true; player.exp += m.expReward; }
+            }
+        });
+    }
+
+    function useSkillStealth() {
+        if(!isMonarchAwakened || isRidingKaisel) return;
+        if(player.mp < 30) return; player.mp -= 30; player.isStealth = true; player.stealthTimer = 300;
+        showNotification("👥 SKILL: STEALTH ACTIVE!");
+    }
+
+    function mountKaiselMechanic() {
+        if (!kaiselUnlocked) {
+            let deadKaisel = monsters.find(m => m.mType === "KAISEL" && m.isDead);
+            if (deadKaisel && Math.abs(player.x - deadKaisel.x) < 200) {
+                kaiselUnlocked = true; showNotification("🐉 ARISE: Naga Kaisel Menjadi Mount Bebas Terbang!");
+                updateHUDText();
+            }
+            return;
+        }
+        if (isRidingKaisel) { isRidingKaisel = false; player.y = canvas.height - player.height - 50; } 
+        else { isRidingKaisel = true; showNotification("🦅 MENUNGGANGI KAISEL: Gunakan W/A/S/D!"); }
+        updateHUDText();
+    }
+
+    function triggerDungeonBreak() {
+        isDungeonBreakActive = true;
+        document.getElementById('gameContainer').style.backgroundColor = "#1a0202";
+        document.getElementById('dungeonBreakAlert').style.display = "block";
+        backgroundGates.forEach(g => { g.color = "#6a0000"; });
+
+        monsters.push(new Monster("BIASA"));
+        monsters.push(new Monster("ELITE"));
+
+        if (LEVEL_COMMANDERS[player.level]) {
+            let bossData = LEVEL_COMMANDERS[player.level];
+            monsters.push(new Monster("BOSS", bossData.name, bossData.color, bossData.isMainCommander));
+        } else if (player.level === 15) {
+            monsters.push(new Monster("KAISEL"));
+        } else {
+            monsters.push(new Monster("DUNGEON_BOSS"));
+        }
+    }
+
+    function checkAwakeningSystem() {
+        if (isMonarchAwakened) return;
+        openingTimer++; document.getElementById('questProgress').innerText = Math.min(30, Math.floor(openingTimer/60));
+        
+        if (openingTimer >= 1800) { 
+            isMonarchAwakened = true;
+            player.level = baseLevelAwake; player.maxHp = 550; player.hp = 550; player.maxMp = 350; player.mp = 350;
+            player.speed = 5.5; player.damage = 70;
+            document.getElementById('badgeMonarch').innerText = "RANK S: SHADOW MONARCH";
+            document.getElementById('badgeMonarch').classList.add('monarch-active');
+            
+            let box = document.getElementById('systemQuestBox');
+            box.style.background = "rgba(5, 5, 20, 0.9)"; box.style.borderColor = "#00f0ff";
+            document.getElementById('sysTitle').innerText = "✨ [SISTEM RAJA BAYANGAN]";
+            document.getElementById('questTitle').innerText = "Jenderal Utama Abadi & tidak bisa terganti selamanya!";
+            document.getElementById('questProgressBox').innerHTML = "Jenderal Utama + Pasukan Tambahan";
+            monsters = []; showNotification("👑 ARISE: Jenderal Utama Bersifat Permanen!");
+        }
+    }
+
+    // MEKANISME REKRUTMEN: PROTEKSI PASUKAN UTAMA AGARK TIDAK BISA DIHAPUS
+    function ariseMechanic() {
+        if (!isMonarchAwakened) return;
+        let maxSlots = getMaxShadowSlots();
+
+        for (let i = monsters.length - 1; i >= 0; i--) {
+            let m = monsters[i];
+            if (m.isDead && m.mType === "BOSS" && Math.abs(player.x - m.x) < 200) {
+                
+                // Jika kapasitas slot penuh, cari monster biasa (bukan Jenderal Utama) untuk dihapus
+                if (shadowArmy.length >= maxSlots) {
+                    let replaceableIndex = shadowArmy.findIndex(s => !s.isMainCommander);
+                    
+                    if (replaceableIndex !== -1) {
+                        shadowArmy.splice(replaceableIndex, 1); // Buang monster biasa terlama
+                    } else {
+                        // Jika isinya Jenderal semua, tambahkan saja slot ekstra bonus otomatis
+                        showNotification("👑 Ruang Legiun Diperluas Khusus untuk Jenderal Utama!");
+                    }
+                }
+
+                // Masukkan sebagai jenderal permanen atau pasukan biasa
+                shadowArmy.push({
+                    x: m.x, y: canvas.height - 130, width: 32, height: m.height,
+                    name: m.name, color: m.color, damage: Math.floor(player.damage * 0.9),
+                    speed: 4.2 + Math.random(), direction: 1, vy: 0, isGrounded: true,
+                    isMainCommander: m.isMainCommander // Menandai keabadiannya
+                });
+
+                monsters.splice(i, 1);
+                showNotification(`🔮 ARISE PERMANEN: [${m.name}] Bergabung ke Aliansi!`);
+                updateHUDText();
+                return;
+            }
+        }
+    }
+
+    class Monster {
+        constructor(type, customName = "", customColor = "", isMainCommander = false) {
+            this.mType = type; this.isDead = false;
+            this.x = player.x + (Math.random() > 0.5 ? canvas.width * 0.85 : -canvas.width * 0.85);
+            this.vy = 0; this.width = 26; this.height = 56; this.y = canvas.height - this.height - 50;
+            this.name = customName || "Monster"; this.color = customColor || "#7b7b8f";
+            this.isMainCommander = isMainCommander;
+
+            if (type === "BIASA") {
+                this.hp = 110; this.speed = 2.0; this.color = "#7b7b8f"; this.expReward = 35;
+            } else if (type === "ELITE") {
+                this.hp = 280; this.speed = 2.5; this.color = "#3a86ff"; this.expReward = 70; this.height = 66; this.y = canvas.height - this.height - 50;
+            } else if (type === "BOSS") {
+                this.hp = 750; this.speed = 2.8; this.expReward = 200; this.height = 76; this.y = canvas.height - this.height - 50;
+            } else if (type === "KAISEL") {
+                this.name = "NAGA: KAISEL LIAR"; this.hp = 900; this.speed = 3.2; this.color = "#9d4edd"; this.expReward = 350;
+                this.width = 90; this.height = 45; this.y = 90;
+            } else if (type === "DUNGEON_BOSS") {
+                this.name = "DUNGEON CONQUEROR"; this.hp = 1600; this.speed = 1.8; this.color = "#ff0055"; this.expReward = 600; this.height = 95; this.width = 45; this.y = canvas.height - this.height - 50;
+            }
+            this.maxHp = this.hp;
+        }
+
+        update() {
+            if (this.isDead) return;
+            if (this.mType === "KAISEL") {
+                if (this.x < player.x) this.x += this.speed; else this.x -= this.speed;
+                if (globalTime % 100 === 0) {
+                    Projectiles.push({ x: this.x + 40, y: this.y + 30, vy: 5, vx: (player.x - this.x)*0.015, color: "#ff4500", size: 9, fromEnemy: true });
+                }
+            } else {
+                if (this.x < player.x) this.x += this.speed; else this.x -= this.speed;
+                if (Math.abs(this.x - player.x) < 40 && Math.abs(this.y - player.y) < 60 && globalTime % 45 === 0) {
+                    player.hp = Math.max(0, player.hp - (this.mType === "DUNGEON_BOSS" ? 30 : 10));
+                }
+            }
+        }
+
+        draw() {
+            if (this.isDead) { 
+                ctx.fillStyle = "rgba(50,50,65,0.4)"; ctx.fillRect(this.x, canvas.height - 62, this.width, 12);
+                ctx.font = "9px sans-serif"; ctx.fillStyle = "#00ffff";
+                ctx.fillText(this.mType === "KAISEL" ? "[X] ARISE MOUNT" : "[E] ARISE SHADOW", this.x - 10, canvas.height - 70);
+                return; 
+            }
+            ctx.save(); ctx.strokeStyle = this.color; ctx.lineWidth = 4;
+            if (this.mType === "KAISEL") {
+                ctx.shadowBlur = 15; ctx.shadowColor = this.color; ctx.fillStyle = "#160526"; ctx.fillRect(this.x, this.y, this.width, this.height);
+                let wing = Math.sin(globalTime * 0.2) * 20;
+                ctx.strokeRect(this.x - 12, this.y + 10 - wing, 20, 25); ctx.strokeRect(this.x + this.width - 8, this.y + 10 - wing, 20, 25);
+            } else {
+                ctx.fillStyle = "#14141a";
+                ctx.beginPath(); ctx.arc(this.x + this.width/2, this.y + 12, 8, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(this.x + this.width/2, this.y + 20); ctx.lineTo(this.x + this.width/2, this.y + this.height - 15); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(this.x + this.width/2, this.y + this.height - 15); ctx.lineTo(this.x, this.y + this.height); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(this.x + this.width/2, this.y + this.height - 15); ctx.lineTo(this.x + this.width, this.y + this.height); ctx.stroke();
+            }
+            ctx.restore();
+
+            if (this.mType === "DUNGEON_BOSS" || this.mType === "BOSS" || this.mType === "KAISEL") {
+                document.getElementById('bossHpContainer').style.display = "block";
+                document.getElementById('bossName').innerText = `⚠️ ENEMY: ${this.name}`;
+                document.getElementById('bossHpBar').style.width = `${(this.hp / this.maxHp) * 100}%`;
+            }
+        }
+    }
+
+    function performAttack() {
+        player.isAttacking = true;
+        if (isRidingKaisel) {
+            Projectiles.push({ x: player.x + 60 * player.direction, y: player.y + 20, vx: player.direction * 9, vy: 0, color: "#9d4edd", size: 10, fromEnemy: false });
+            return;
+        }
+        let dmgDealt = player.damage;
+        if(player.isStealth) { dmgDealt *= 3.0; player.isStealth = false; }
+        monsters.forEach(m => {
+            if (!m.isDead && Math.abs(player.x - m.x) < player.attackRange + 10 && player.y - m.y > -160) {
+                m.hp -= dmgDealt; if (m.hp <= 0) { m.isDead = true; player.exp += m.expReward; }
+            }
+        });
+    }
+
+    function animate() {
+        globalTime++; ctx.clearRect(0, 0, canvas.width, canvas.height);
+        backgroundGates.forEach(gate => {
+            let pulse = Math.sin(globalTime * 0.04) * 8;
+            let grad = ctx.createRadialGradient(gate.x, gate.y, 5, gate.x, gate.y, gate.size + pulse);
+            grad.addColorStop(0, '#000000'); grad.addColorStop(0.5, gate.color); grad.addColorStop(1, 'transparent');
+            ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(gate.x, gate.y, gate.size + pulse, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.fillStyle = "#07070f"; ctx.fillRect(0, canvas.height - 50, canvas.width, 50);
+
+        checkAwakeningSystem(); player.update(); player.draw();
+
+        if (!isDungeonBreakActive && globalTime % 140 === 0 && monsters.filter(m=>!m.isDead).length < 3) {
+            monsters.push(new Monster(Math.random() > 0.75 ? "ELITE" : "BIASA"));
+        }
+
+        let anyLiveBoss = monsters.find(m => (m.mType === "DUNGEON_BOSS" || m.mType === "BOSS" || m.mType === "KAISEL") && !m.isDead);
+        if (!anyLiveBoss) document.getElementById('bossHpContainer').style.display = "none";
+
+        if (isDungeonBreakActive && monsters.filter(m => !m.isDead).length === 0) {
+            isDungeonBreakActive = false; document.getElementById('gameContainer').style.backgroundColor = "#020205";
+            document.getElementById('dungeonBreakAlert').style.display = "none";
+            backgroundGates.forEach(g => { g.color = "#120036"; }); showNotification("🛡️ DUNGEON BREAK BERHASIL AMAN DIKENDALIKAN!");
+        }
+
+        monsters.forEach(m => { m.update(); m.draw(); });
+
+        // LOGIKA PERGERAKAN SEMUA PASUKAN BAYANGAN
+        shadowArmy.forEach((shadow, idx) => {
+            let target = monsters.find(m => !m.isDead);
+            if (target) {
+                shadow.direction = shadow.x < target.x ? 1 : -1;
+                if (target.y < canvas.height - 150 && shadow.isGrounded) {
+                    shadow.vy = -13 - (idx * 0.4); shadow.isGrounded = false;
+                }
+                if (Math.abs(shadow.x - target.x) > 40) shadow.x += shadow.direction * shadow.speed;
+                if (Math.abs(shadow.x - target.x) < 65 && globalTime % 25 === 0) {
+                    target.hp -= shadow.damage;
+                    if (target.hp <= 0 && !target.isDead) { target.isDead = true; player.exp += target.expReward; }
+                }
+            } else {
+                let formationOffset = (idx + 1) * 32;
+                if (shadow.x < player.x - formationOffset) shadow.x += shadow.speed;
+                else if (shadow.x > player.x - formationOffset + 15) shadow.x -= shadow.speed;
+            }
+
+            shadow.vy += 0.5; shadow.y += shadow.vy;
+            let sGround = canvas.height - shadow.height - 50;
+            if(shadow.y >= sGround) { shadow.y = sGround; shadow.vy = 0; shadow.isGrounded = true; }
+
+            ctx.save(); ctx.translate(shadow.x + shadow.width/2, shadow.y + shadow.height/2);
+            if (shadow.direction === -1) ctx.scale(-1, 1);
+            
+            // Jenderal utama punya kilau bayangan ungu/merah lebih pekat
+            ctx.shadowBlur = shadow.isMainCommander ? 30 : 15; 
+            ctx.shadowColor = shadow.color;
+            ctx.strokeStyle = "#000"; ctx.lineWidth = shadow.isMainCommander ? 5 : 3; ctx.fillStyle = shadow.color;
+            ctx.beginPath(); ctx.arc(0, -shadow.height/3, 8, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, -shadow.height/4); ctx.lineTo(0, 15); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, 15); ctx.lineTo(-7, 32); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, 15); ctx.lineTo(7, 32); ctx.stroke();
+            
+            // Label teks nama komandan di atas kepala
+            ctx.font = shadow.isMainCommander ? "bold 9px sans-serif" : "8px sans-serif";
+            ctx.fillStyle = shadow.isMainCommander ? "#ffff00" : "#fff";
+            ctx.fillText(shadow.name.split(" ")[0], -15, -shadow.height/2 - 5);
+            ctx.restore();
+        });
+
+        // Logika Proyektil Laser / Bola Api
+        for (let i = Projectiles.length - 1; i >= 0; i--) {
+            let p = Projectiles[i]; p.x += p.vx; p.y += p.vy;
+            ctx.fillStyle = p.color; ctx.shadowBlur = 10; ctx.shadowColor = p.color;
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI*2); ctx.fill();
+            
+            if (p.fromEnemy) {
+                if (Math.abs(p.x - player.x) < 30 && Math.abs(p.y - player.y) < 65) {
+                    player.hp = Math.max(0, player.hp - 15); Projectiles.splice(i, 1); updateHUDText();
+                }
+            } else {
+                monsters.forEach(m => {
+                    if (!m.isDead && Math.abs(p.x - m.x) < 40 && Math.abs(p.y - m.y) < 70) {
+                        m.hp -= Math.floor(player.damage * 1.5);
+                        if (m.hp <= 0) { m.isDead = true; player.exp += m.expReward; }
+                        Projectiles.splice(i, 1);
+                    }
+                });
+            }
+            if (p.x < 0 || p.x > canvas.width || p.y > canvas.height) Projectiles.splice(i, 1);
+        }
+
+        if (player.hp <= 0) { alert("🚨 Mati! Mengulang Pertempuran..."); initGame(); }
+        requestAnimationFrame(animate);
+    }
+
+    initGame(); animate();
+</script>
+</body>
+</html>
